@@ -12,3 +12,9 @@ keywords:
 home: https://github.com/matthewapeters/newsies
 sources:
   - https://github.com/matthewapeters/newsies
+
+dependencies:
+  - name: postgresql
+    version: "12.x.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: postgresql.enabled

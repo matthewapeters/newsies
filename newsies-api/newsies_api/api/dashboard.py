@@ -11,7 +11,7 @@ from dash import Dash, dcc, html, Input, Output, callback_context
 
 import dash_cytoscape as cyto
 
-from ..ap_news.archive import Archive
+from newsies.ap_news.archive import Archive
 
 # pylint: disable=broad-exception-caught
 
@@ -178,16 +178,6 @@ DASHBOARD_APP.layout = html.Div(
                                 html.Td(
                                     [
                                         html.H5("Recently Published Date Offset"),
-nodes.append(
-    {
-        "data": {
-            "id": doc_id,
-            "label": title[:50] + "..." if len(title) > 50 else title,
-            "title": title,
-            "url": url,
-        }
-    }
-)
                                         dcc.Slider(
                                             id="offset-slider",
                                             min=0,

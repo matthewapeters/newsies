@@ -42,6 +42,13 @@ resources:
     cpu: 250m
     memory: 256Mi
 
+# Persistence configuration
+persistence:
+  enabled: true
+  storageClass: ""  # Use default storage class if empty
+  accessMode: ReadWriteOnce
+  size: 1Gi
+
 autoscaling:
   enabled: false
   minReplicas: 1
@@ -70,9 +77,9 @@ chromadb:
   # Persistence configuration - using existing volume mount points
   persistence:
     enabled: true
-    storageClass: ""
+    size: 1Gi
     accessMode: ReadWriteOnce
-    size: 8Gi
+    storageClass: ""
     # Mount path matching Docker Compose: /chroma/chroma
     mountPath: "/chroma/chroma"
     # Host path for local development (matching docker-compose volume)

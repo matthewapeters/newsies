@@ -1,0 +1,24 @@
+dependencies:
+- name: redis
+  repository: file://../redis
+  version: 0.1.0
+- name: chromadb
+  repository: file://../chromadb
+  version: 0.1.0
+- name: newsies-api
+  repository: file://../newsies-api
+  version: 0.1.0
+- name: newsies-scraper
+  repository: file://../newsies-scraper
+  version: 0.1.0
+- name: newsies-analyzer
+  repository: file://../newsies-analyzer
+  version: 0.1.0
+- name: newsies-trainer
+  repository: file://../newsies-trainer
+  version: 0.1.0
+- name: newsies-cli
+  repository: file://../newsies-cli
+  version: 0.1.0
+digest: sha256:e99f508a6c910b64a40c5db866cdeb95d3abd70240c186ab3a2a98c150f7add8
+generated: "2025-09-07T16:04:32.476187703-07:00"

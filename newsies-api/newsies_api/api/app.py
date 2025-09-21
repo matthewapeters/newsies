@@ -22,7 +22,7 @@ from newsies_clients.session import Session, get_session_params
 from newsies_clients.session.init_session import init_session
 # Use Redis-based distributed task status for Kubernetes
 from newsies_common.redis_task_status import TASK_STATUS
-from ..ap_news.archive import get_archive, Archive
+from newsies.ap_news.archive import get_archive, Archive
 
 
 from ..api.session import (

@@ -10,18 +10,26 @@ newsies.llm
 # from .model_trainer_visitor import ModelTrainer  # Unused import - available for explicit use
 # from .load_latest import load_base_model_with_lora  # Unused import - available for explicit use
 # from .tokenizer import tokenize, decode  # Unused import - available for explicit use
-# from .specs import (  # Unused import - available for explicit use
-#     CORPUS_PROMPT,
-#     BOOKS,
-#     CLEAN,
-#     DISK,
-#     FAIL,
-#     INFO,
-#     NEWSIES,
+from .batch import BatchSet, BatchRetriever
+from .summarize_visitor import SummarizeVisitor
+from .data_framer_visitor import DataFramer
+from .question_generator import QuestionGenerator, save_qa_to_parquet
+from .dataset_formatter_visitor import DatasetFormatter
+from .model_trainer_visitor import ModelTrainer
+
+# Re-export for backward compatibility
+from .specs import (  # Unused import - available for explicit use
+    # CORPUS_PROMPT,
+    # BOOKS,
+    # CLEAN,
+    # DISK,
+    # FAIL,
+    # INFO,
+    # NEWSIES,
     OK,
     PACKAGE,
     SEARCH,
     TRAINING,
     WAIT,
-    WARN,
+    WARN
 )

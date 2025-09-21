@@ -16,13 +16,20 @@ class TestRedisTaskStatus:
     @pytest.fixture
     def mock_redis(self):
         """Mock Redis client for testing"""
-        with patch('newsies_common.redis_task_status.redis_client') as mock:
-            yield mock
+        with patch('redis.Redis') as mock:
+            mock_instance = Mock()
+            mock.return_value = mock_instance
+            mock_instance.ping.return_value = True
+            mock_instance.set.return_value = True
+            mock_instance.get.return_value = b'test_value'
+            mock_instance.delete.return_value = 1
+            mock_instance.exists.return_value = True
+            yield mock_instance
 
     @pytest.fixture
     def task_status(self, mock_redis):
         """RedisTaskStatus instance with mocked Redis"""
-        return RedisTaskStatus()
+        return RedisTaskStatus(redis_client=mock_redis)
 
     def test_set_task_status_success(self, task_status, mock_redis):
         """Test successful task status setting"""
@@ -184,8 +191,10 @@ class TestRedisTaskStatusEdgeCases:
     """Test edge cases and error conditions"""
 
     def test_invalid_json_data(self):
-        """Test handling of corrupted JSON data in Redis"""
-        with patch('newsies_common.redis_task_status.redis_client') as mock_redis:
+        """Test handling of invalid JSON data"""
+        with patch('redis.Redis') as mock_redis_class:
+            mock_redis = Mock()
+            mock_redis_class.return_value = mock_redis
             mock_redis.get.return_value = b"invalid json data"
             
             task_status = RedisTaskStatus()

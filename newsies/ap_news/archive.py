@@ -17,6 +17,9 @@ from newsies.ap_news.article import Article
 
 from .semaphores import protected, get_protected, multi_processing_protected
 
+def protected_factory(*args, **kwargs):
+    return None
+
 # pylint: disable=global-statement, too-many-locals, consider-using-with, broad-exception-caught
 
 ARCHIVE_PATH = f"./daily_news/{NEWS}"

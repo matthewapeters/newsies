@@ -1,0 +1,102 @@
+# Default values for newsies-trainer.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 1
+
+image:
+  repository: newsies-trainer
+  pullPolicy: IfNotPresent
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  # Specifies whether a service account should be created
+  create: true
+  # Annotations to add to the service account
+  annotations: {}
+  # The name of the service account to use.
+  # If not set and create is true, a name is generated using the fullname template
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext:
+  capabilities:
+    add: ["NVIDIA_DRIVER_CAPABILITIES=all"]
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+# Training configuration
+training:
+  dataPath: "/data/training"
+  modelSavePath: "/data/models"
+  batchSize: 8
+  numEpochs: 3
+  learningRate: 2e-5
+
+# Model configuration
+model:
+  name: "microsoft/deberta-v3-base"
+  type: "deberta"
+
+# Redis configuration
+redis:
+  host: newsies-redis-master
+  port: 6379
+  # password: ""  # Uncomment and set if using Redis auth
+
+# ChromaDB configuration
+chromadb:
+  host: newsies-chromadb
+  port: 8000
+  # authCredentials: ""  # Uncomment and set if ChromaDB requires authentication
+
+# HuggingFace configuration
+huggingface:
+  # token: ""  # Uncomment and set if using private models
+
+resources:
+  # We usually recommend not to specify default resources and to leave this as a conscious
+  # choice for the user. This also increases chances charts run on environments with little
+  # resources, such as Minikube. If you do want to specify resources, uncomment the following
+  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+  limits:
+    nvidia.com/gpu: 1  # Request 1 GPU
+    cpu: 2
+    memory: 8Gi
+  requests:
+    cpu: 1
+    memory: 4Gi
+
+# Node selector for GPU nodes
+nodeSelector:
+  # kubernetes.io/arch: amd64
+  # cloud.google.com/gke-accelerator: nvidia-tesla-t4
+  # For AWS: node.kubernetes.io/instance-type: p3.2xlarge
+  # For Azure: kubernetes.azure.com/accelerator: nvidia
+
+# Tolerations for GPU nodes
+tolerations:
+- key: nvidia.com/gpu
+  operator: Exists
+  effect: NoSchedule
+
+affinity: {}
+
+# Enable this if you want to use a PersistentVolume for model storage
+persistence:
+  enabled: true
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 50Gi
+  annotations: {}

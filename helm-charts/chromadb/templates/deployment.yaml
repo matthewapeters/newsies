@@ -51,25 +51,30 @@ spec:
               value: "/chroma/chroma"
           livenessProbe:
             httpGet:
-              path: /api/v1/heartbeat
+              path: /api/v2/heartbeat
               port: http
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 1
+            failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /api/v1/heartbeat
+              path: /api/v2/heartbeat
               port: http
             initialDelaySeconds: 5
             periodSeconds: 5
+            timeoutSeconds: 1
+            failureThreshold: 3
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
             - name: chroma-data
-              mountPath: /chroma/chroma
+              mountPath: {{ .Values.persistence.mountPath | default "/chroma/chroma" }}
       volumes:
         - name: chroma-data
-          persistentVolumeClaim:
-            claimName: {{ .Values.persistence.existingClaim | default (include "chromadb.fullname" .) }}
+          hostPath:
+            path: {{ .Values.persistence.hostPath | default "/data/chromadb" }}
+            type: DirectoryOrCreate
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

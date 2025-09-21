@@ -1,3 +1,3 @@
 """newsies.visitor"""
 
-# from .visitor import Visitor  # Unused import - available for explicit use
+from .visitor import Visitor  # Export the Visitor class

@@ -53,8 +53,21 @@ Create the name of the service account to use
 */}}
 {{- define "newsies-api.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
-{{- default (include "newsies-api.fullname" .) .Values.serviceAccount.name }}
+    {{ default (include "newsies-api.fullname" .) .Values.serviceAccount.name }}
 {{- else }}
-{{- default "default" .Values.serviceAccount.name }}
+    {{ default "default" .Values.serviceAccount.name }}
+{{- end }}
+{{- end }}
+
+{{/*
+Get the PostgreSQL fullname
+*/}}
+{{- define "newsies-api.postgresql.fullname" -}}
+{{- if .Values.postgresql.fullnameOverride }}
+{{- .Values.postgresql.fullnameOverride | trunc 63 | trimSuffix "-" }}
+{{- else if .Values.postgresql.nameOverride }}
+{{- printf "%s-%s" .Release.Name .Values.postgresql.nameOverride | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- printf "%s-postgresql" .Release.Name | trunc 63 | trimSuffix "-" }}-primary
 {{- end }}
 {{- end }}

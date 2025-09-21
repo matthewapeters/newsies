@@ -194,10 +194,10 @@ class ChromaDBClient:
         metadata: List[Dict[str, str]] = [None] * len(documents)
         uris: List[str] = [None] * len(documents)
 
+        # If connection failed, raise exception
+        if not self._client:
+            raise Exception("FAILED TO CONNECT TO CHROMA DB")
         for i, document in enumerate(documents.values()):
-raise Exception(
-    "FAILED TO CONNECT TO CHROMA DB"
-)
             # otherwise, get the text from the document object (IE SUMMARYs)
             if document.target == DOCUMENT and uris is not None:
                 with open(document.uri, "r", encoding="utf8") as f:

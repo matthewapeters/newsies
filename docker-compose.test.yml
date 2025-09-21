@@ -1,0 +1,111 @@
+version: '3.8'
+
+services:
+  # Redis service for caching and task queue
+  redis:
+    image: redis:7.2-alpine
+    container_name: newsies-redis-test
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # PostgreSQL database
+  postgres:
+    image: postgres:15-alpine
+    container_name: newsies-postgres-test
+    environment:
+      POSTGRES_USER: newsies
+      POSTGRES_PASSWORD: newsies
+      POSTGRES_DB: newsies
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U newsies -d newsies"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ChromaDB for vector search (simplified for testing)
+  chromadb:
+    image: chromadb/chroma:0.4.22
+    container_name: newsies-chromadb-test
+    environment:
+      - CHROMA_SERVER_AUTH_CREDENTIALS=admin:admin
+      - CHROMA_SERVER_AUTH_PROVIDER=chromadb.auth.basic.BasicAuthServerProvider
+    ports:
+      - "8001:8000"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Newsies API Service
+  api:
+    build:
+      context: .
+      dockerfile: newsies-api/Dockerfile
+    container_name: newsies-api-test
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CHROMADB_HOST=chromadb
+      - CHROMADB_PORT=8000
+      - CHROMADB_AUTH_CREDENTIALS=admin:admin
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=newsies
+      - POSTGRES_USER=newsies
+      - POSTGRES_PASSWORD=newsies
+      - SECRET_KEY=test-secret-key
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Newsies Analyzer Service
+  analyzer:
+    build:
+      context: .
+      dockerfile: newsies-analyzer/Dockerfile
+    container_name: newsies-analyzer-test
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CHROMADB_HOST=chromadb
+      - CHROMADB_PORT=8000
+      - CHROMADB_AUTH_CREDENTIALS=admin:admin
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=newsies
+      - POSTGRES_USER=newsies
+      - POSTGRES_PASSWORD=newsies
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      chromadb:
+        condition: service_healthy
+
+volumes:
+  redis_data:
+  postgres_data:

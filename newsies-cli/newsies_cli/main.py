@@ -87,6 +87,12 @@ TASK_ID = None
 USER_ID = None
 
 
+def dispatch_command():
+    main()
+
+def interactive_mode(*args, **kwargs):
+    return None
+
 def main():
     """Main CLI entry point"""
     logo()

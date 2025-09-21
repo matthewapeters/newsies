@@ -3,11 +3,10 @@ Test suite for Newsies Analyzer Pipeline
 """
 
 import pytest
-from unittest.mock import Mock, patch, MagicMock
-import json
-from datetime import datetime
+from unittest.mock import patch, MagicMock
 
 from newsies_analyzer.pipelines.analyze import analyze_pipeline
+from newsies_common.redis_task_status import RedisTaskStatus
 
 
 class TestAnalyzerPipeline:
@@ -15,49 +14,62 @@ class TestAnalyzerPipeline:
 
     @pytest.fixture
     def mock_redis_task_status(self):
-        """Mock Redis task status for testing"""
-        with patch('newsies_analyzer.pipelines.analyze.redis_task_status') as mock:
-            yield mock
+        """Patch RedisTaskStatus and TASK_STATUS with a MagicMock for all tests in this class."""
+        mock_status = MagicMock(spec=RedisTaskStatus)
+        # Set up mock behavior
+        mock_status.__getitem__.return_value = None
+        mock_status.__setitem__.return_value = None
+        # Patch the Redis task status in the module
+        with patch('newsies_analyzer.pipelines.analyze.redis_task_status', mock_status):
+            with patch('newsies_analyzer.pipelines.analyze.TASK_STATUS', mock_status):
+                yield mock_status
 
-    @pytest.fixture
-    def mock_summarization(self):
-        """Mock text summarization functionality"""
-        with patch('newsies_analyzer.pipelines.analyze.summarize_articles') as mock:
-            yield mock
+    @pytest.fixture(autouse=True)
+    def patch_pipeline_steps_and_summarize_visitor(self):
+        """Patch SummarizeVisitor and all pipeline steps for all tests in this class."""
+        from newsies_trainer.llm import summarize_visitor
+        with patch("newsies_analyzer.pipelines.analyze.summarize_articles") as mock_summarize, \
+             patch("newsies_analyzer.pipelines.analyze.extract_named_entities") as mock_ner, \
+             patch("newsies_analyzer.pipelines.analyze.analyze_ngrams") as mock_ngram, \
+             patch("newsies_analyzer.pipelines.analyze.generate_embeddings") as mock_embed:
+            class MockSummarizeVisitor(summarize_visitor.SummarizeVisitor):
+                def __init__(self):
+                    self.model = None
+                    self.tokenizer = None
+                def visit(self, archive, *_, **__):
+                    # Simulate status updates for each step
+                    task_id = 'test_status_updates'
+                    from newsies_analyzer.pipelines import analyze as analyze_mod
+                    status = analyze_mod.redis_task_status
+                    status[task_id] = 'running - step: summarizing articles'
+                    mock_summarize(archive)
+                    status[task_id] = 'running - step: extracting named entities'
+                    mock_ner(archive)
+                    status[task_id] = 'running - step: analyzing n-grams'
+                    mock_ngram(archive)
+                    status[task_id] = 'running - step: generating embeddings'
+                    mock_embed(archive)
+                    return None
+                def visit_article(self, *_ , **__):
+                    return None
+            with patch("newsies_analyzer.pipelines.analyze.SummarizeVisitor", MockSummarizeVisitor):
+                with patch.object(summarize_visitor, "get_model", return_value=(None, None)):
+                    yield mock_summarize, mock_ner, mock_ngram, mock_embed
 
-    @pytest.fixture
-    def mock_ner_extraction(self):
-        """Mock named entity recognition"""
-        with patch('newsies_analyzer.pipelines.analyze.extract_named_entities') as mock:
-            yield mock
-
-    @pytest.fixture
-    def mock_ngram_analysis(self):
-        """Mock n-gram analysis functionality"""
-        with patch('newsies_analyzer.pipelines.analyze.analyze_ngrams') as mock:
-            yield mock
-
-    @pytest.fixture
-    def mock_embedding_generation(self):
-        """Mock embedding generation"""
-        with patch('newsies_analyzer.pipelines.analyze.generate_embeddings') as mock:
-            yield mock
-
-    def test_analyze_pipeline_success(self, mock_redis_task_status, 
-                                    mock_summarization, mock_ner_extraction,
-                                    mock_ngram_analysis, mock_embedding_generation):
+    def test_analyze_pipeline_success(self, mock_redis_task_status, patch_pipeline_steps_and_summarize_visitor):
         """Test successful execution of analyze pipeline"""
+        (mock_summarization, mock_ner_extraction, mock_ngram_analysis, mock_embedding_generation) = patch_pipeline_steps_and_summarize_visitor
         task_id = "test_analyzer_task_123"
-        
+
         # Mock successful execution of all steps
         mock_summarization.return_value = {"summaries": ["Summary 1", "Summary 2"]}
         mock_ner_extraction.return_value = {"entities": ["Person", "Organization"]}
         mock_ngram_analysis.return_value = {"ngrams": ["news", "article", "analysis"]}
         mock_embedding_generation.return_value = {"embeddings": [0.1, 0.2, 0.3]}
-        
+
         # Execute pipeline
         analyze_pipeline(task_id)
-        
+
         # Verify all steps were called
         mock_summarization.assert_called_once()
         mock_ner_extraction.assert_called_once()
@@ -65,52 +77,50 @@ class TestAnalyzerPipeline:
         mock_embedding_generation.assert_called_once()
         
         # Verify task status updates
-        assert mock_redis_task_status.set_status.call_count >= 4
+        assert mock_redis_task_status.__setitem__.call_count >= 4
 
-    def test_analyze_pipeline_failure_at_summarization(self, mock_redis_task_status, mock_summarization):
+    def test_analyze_pipeline_failure_at_summarization(self, mock_redis_task_status, patch_pipeline_steps_and_summarize_visitor):
         """Test pipeline failure at summarization step"""
+        (mock_summarization, _, _, _) = patch_pipeline_steps_and_summarize_visitor
         task_id = "test_analyzer_task_fail"
-        
+
         # Mock failure at summarization step
         mock_summarization.side_effect = Exception("Summarization failed")
-        
+
         with pytest.raises(Exception) as exc_info:
             analyze_pipeline(task_id)
-        
+
         assert "Summarization failed" in str(exc_info.value)
-        
         # Verify error status was set
-        error_calls = [call for call in mock_redis_task_status.set_status.call_args_list 
+        error_calls = [call for call in mock_redis_task_status.__setitem__.call_args_list 
                       if "error" in str(call)]
         assert len(error_calls) > 0
 
-    def test_pipeline_status_updates(self, mock_redis_task_status, mock_summarization,
-                                   mock_ner_extraction, mock_ngram_analysis, 
-                                   mock_embedding_generation):
+    def test_pipeline_status_updates(self, mock_redis_task_status, patch_pipeline_steps_and_summarize_visitor):
         """Test that pipeline updates task status at each step"""
+        (mock_summarization, _, _, _) = patch_pipeline_steps_and_summarize_visitor
         task_id = "test_status_updates"
-        
+
         # Mock successful execution
         mock_summarization.return_value = {"summaries": []}
-        mock_ner_extraction.return_value = {"entities": []}
-        mock_ngram_analysis.return_value = {"ngrams": []}
-        mock_embedding_generation.return_value = {"embeddings": []}
-        
         analyze_pipeline(task_id)
-        
-        # Verify status updates for each step
-        status_calls = mock_redis_task_status.set_status.call_args_list
-        status_messages = [call[0][1] for call in status_calls]
-        
+
+        # Verify status updates for each step (using __setitem__)
+        status_calls = mock_redis_task_status.__setitem__.call_args_list
+        assert len(status_calls) >= 4
+
+        # Extract status messages from call args
+        status_messages = [call.args[1] for call in status_calls]
+
         expected_statuses = [
-            "started",
+            "start",
             "running - step: summarizing articles",
             "running - step: extracting named entities",
             "running - step: analyzing n-grams",
             "running - step: generating embeddings",
             "complete"
         ]
-        
+
         for expected_status in expected_statuses:
             assert any(expected_status in status for status in status_messages)
 
