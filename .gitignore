@@ -1,22 +1,82 @@
-build/
-dist/
-docker/chroma_data/chroma.sqlite3
-docker/chroma_data/*-*-*-*-*
-newsies.egg-info
-daily_news/*
-junit/*
-.vscode
+# Python
 __pycache__/
 *.py[cod]
-notebooks/.ipynb_checkpoints/*
-.newsies.pid
-newsies.log
-newsies_err.log
-nohup.out
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Project specific
+docker/chroma_data/chroma.sqlite3
+docker/chroma_data/*-*-*-*-*
 docker/chroma_data/chroma.sqlite3-journal
 docker/.chroma_env
 docker/redis_data/*
 docker/redis-users.acl
+
+# Logs and databases
+*.log
+newsies.log
+newsies_err.log
+*.sqlite
+*.sqlite3
+
+# Data files
+daily_news/*
 *.parquet
 *.jsonl
+*.csv
+*.xlsx
+*.db
+
+# Jupyter Notebook
+notebooks/.ipynb_checkpoints/
+.ipynb_checkpoints
+*.ipynb_checkpoints
+
+# Testing
+junit/*
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+
+# System
+.DS_Store
+Thumbs.db
+
+# Project specific
+.newsies.pid
+nohup.out
 lora_adapters.txt
